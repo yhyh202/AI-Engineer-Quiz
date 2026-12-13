@@ -178,7 +178,7 @@ def asset_filters(
     q: str = "",
     media_type: Optional[str] = None,
     tag: Optional[str] = None,
-    collection_id: Optional[int] = None,
+    collection_id: Optional[int] = Query(None, ge=-(2**63), le=2**63 - 1),
     include_tags: list[str] = Query(default=[]),
     exclude_tags: list[str] = Query(default=[]),
     sort: str = "newest",
@@ -329,6 +329,7 @@ def add_tag(uuid: str, request: Request, body: dict = Body(...),
 
 
 @app.delete("/api/assets/{uuid}/tags/{name}")
+@app.delete("/api/assets/{uuid}/tags")
 def remove_tag(uuid: str, name: str, user: dict = Depends(require_role("contributor"))):
     a = _get_asset_or_404(uuid)
     with transaction() as conn:

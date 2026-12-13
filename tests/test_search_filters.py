@@ -77,3 +77,19 @@ def test_edits_refresh_index_and_filters(catalog, monkeypatch):
     assert client.delete(path + "/tags/approved").is_success
     assert query(client, q="approved") == (0, [])
     assert query(client, include_tags=["approved"]) == (0, [])
+
+
+@pytest.mark.parametrize("endpoint", ["/api/assets", "/api/assets/export.csv"])
+def test_out_of_range_collection(catalog, endpoint):
+    client, _ = catalog
+    assert client.get(endpoint, params={"collection_id": 2**63}).status_code == 422
+
+
+@pytest.mark.parametrize("name", ["news/local", "..", "港口 & 航运"])
+def test_remove_special_tag(catalog, name):
+    client, add = catalog
+    aid = add(tags=[name])
+    uuid = db.get_conn().execute("SELECT uuid FROM assets WHERE id=?", (aid,)).fetchone()[0]
+    assert query(client, include_tags=[name]) == (1, [aid])
+    assert client.delete(f"/api/assets/{uuid}/tags", params={"name": name}).is_success
+    assert query(client, include_tags=[name]) == (0, [])

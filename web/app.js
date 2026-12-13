@@ -326,7 +326,7 @@ async function openAsset(uuid) {
       }
     });
     $$("#tag-row .rm").forEach(rm => rm.addEventListener("click", async () => {
-      await api("/api/assets/"+uuid+"/tags/"+encodeURIComponent(rm.dataset.tag), { method: "DELETE" });
+      await api("/api/assets/"+uuid+"/tags?" + new URLSearchParams({ name: rm.dataset.tag }), { method: "DELETE" });
       openAsset(uuid); refreshLibrary();
     }));
     $("#d-share")?.addEventListener("click", async () => {
