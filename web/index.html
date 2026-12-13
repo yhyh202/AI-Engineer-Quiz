@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keepstack - Digital Asset Management</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%234d68d6'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>K</text></svg>">
 </head>
 <body>
@@ -30,11 +30,7 @@
         <strong>Keepstack</strong>
       </div>
       <div class="search-box">
-        <input id="search" placeholder="Search assets, tags, metadata...">
-        <select id="search-mode" title="Search mode">
-          <option value="keyword">Keyword</option>
-          <option value="semantic">Semantic</option>
-        </select>
+        <input id="search" type="search" aria-label="Search assets" placeholder="Search assets, tags, metadata...">
       </div>
       <div class="topbar-right">
         <button id="btn-upload" class="btn btn-primary">Upload</button>
@@ -55,16 +51,15 @@
           <button class="nav-item admin-only" data-view="audit">Audit log</button>
         </nav>
 
-        <div id="facets" class="facets">
-          <div class="facet-group">
-            <h4>Media type</h4>
-            <ul id="facet-media"></ul>
+        <section id="facets" class="facets" aria-label="Library filters">
+          <div class="filter-heading"><strong>Filters</strong>
+            <button id="clear-filters" class="btn btn-ghost">Clear all</button>
           </div>
-          <div class="facet-group">
-            <h4>Top tags</h4>
-            <ul id="facet-tags"></ul>
-          </div>
-        </div>
+          <label>Collection<select id="collection"><option value="">All collections</option></select></label>
+          <label>Media type<select id="media"><option value="">All types</option></select></label>
+          <label>Include all tags<select id="includeTags"><option value="">Add a required tag</option></select></label>
+          <label>Exclude any tag<select id="excludeTags"><option value="">Add an excluded tag</option></select></label>
+        </section>
       </aside>
 
       <main class="content">
@@ -72,17 +67,24 @@
           <div class="view-head">
             <h2 id="result-title">Library</h2>
             <div class="view-controls">
-              <span id="active-filter" class="chip hidden"></span>
-              <select id="sort">
+              <select id="sort" aria-label="Sort assets">
                 <option value="newest">Newest</option>
                 <option value="oldest">Oldest</option>
                 <option value="name">Name</option>
                 <option value="largest">Largest</option>
               </select>
+              <button class="btn btn-primary" id="export-csv" disabled>Export CSV</button>
             </div>
           </div>
+          <div id="active-filters" aria-label="Applied filters"></div>
+          <div id="library-status" role="status"></div>
+          <button id="retry" class="btn hidden">Try again</button>
           <div id="grid" class="grid"></div>
-          <div id="empty" class="empty hidden">No assets yet. Click Upload to get started.</div>
+          <nav class="pager hidden" aria-label="Asset pages">
+            <button id="previous" class="btn">Previous</button>
+            <span id="page-info" aria-live="polite"></span>
+            <button id="next" class="btn">Next</button>
+          </nav>
         </div>
 
         <div id="view-collections" class="view hidden">
@@ -147,6 +149,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=2"></script>
 </body>
 </html>

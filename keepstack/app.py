@@ -15,7 +15,7 @@ from typing import Optional
 from fastapi import (Body, Depends, FastAPI, File, Form, HTTPException, Query,
                      Request, UploadFile)
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
-                               PlainTextResponse, Response)
+                               PlainTextResponse, Response, StreamingResponse)
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, ingest, search, standards, storage, thumbnails
@@ -25,6 +25,7 @@ from .auth import (authenticate, hash_password, login_locked, make_token,
                    verify_password, verify_token)
 from .config import config
 from .db import get_conn, init_db, transaction
+from .export import asset_csv
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -173,8 +174,7 @@ async def upload_assets(
     return {"created": results}
 
 
-@app.get("/api/assets")
-def list_assets(
+def asset_filters(
     q: str = "",
     media_type: Optional[str] = None,
     tag: Optional[str] = None,
@@ -182,14 +182,33 @@ def list_assets(
     include_tags: list[str] = Query(default=[]),
     exclude_tags: list[str] = Query(default=[]),
     sort: str = "newest",
+) -> dict:
+    """Keep list and export parameters identical, including the legacy tag filter."""
+    return dict(q=q, media_type=media_type, collection_id=collection_id, sort=sort,
+                include_tags=[*include_tags, tag] if tag else include_tags,
+                exclude_tags=exclude_tags)
+
+
+@app.get("/api/assets")
+def list_assets(
+    filters: dict = Depends(asset_filters),
     mode: str = "keyword",
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0, le=2**63 - 1),
     user: dict = Depends(require_user),
 ):
-    return search.search(q=q, media_type=media_type, tag=tag, collection_id=collection_id,
-                         include_tags=include_tags, exclude_tags=exclude_tags,
-                         sort=sort, mode=mode, limit=limit, offset=offset)
+    return search.search(**filters, mode=mode, limit=limit, offset=offset)
+
+
+@app.get("/api/assets/export.csv", response_class=StreamingResponse)
+def export_assets(filters: dict = Depends(asset_filters), user: dict = Depends(require_user)):
+    """Download all matching keyword results, independent of the current page."""
+    return StreamingResponse(
+        asset_csv(**filters),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="assets.csv"',
+                 "Cache-Control": "no-store"},
+    )
 
 
 def _get_asset_or_404(uuid: str) -> dict:
